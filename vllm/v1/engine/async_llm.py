@@ -320,10 +320,8 @@ class AsyncLLM(EngineClient):
         """Shutdown, cleaning up the background proc and IPC."""
         shutdown_prometheus()
 
-        # Drain the engine before closing the renderer. Requests that arrive
-        # during the drain still need the renderer to reach the engine, which
-        # rejects them with a retryable error (HTTP 503). With the renderer
-        # closed first, they would fail with a generic 500 instead.
+        # Requests that arrive while the engine drains must still be rendered,
+        # so that the engine can reject them as retryable.
         if engine_core := getattr(self, "engine_core", None):
             engine_core.shutdown(timeout=timeout)
 

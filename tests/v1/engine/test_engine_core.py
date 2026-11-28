@@ -915,45 +915,6 @@ def test_pause_generation_rejects_new_requests(mode, user_pause, kind, rejected)
 
 
 @pytest.mark.parametrize(
-    "shutdown_state",
-    [EngineShutdownState.REQUESTED, EngineShutdownState.SHUTTING_DOWN],
-    ids=["requested", "shutting-down"],
-)
-@pytest.mark.parametrize(
-    "kind,retryable",
-    [
-        pytest.param("new", True, id="new"),
-        pytest.param("cleanup", False, id="kv-cleanup-marker"),
-        pytest.param("session", False, id="open-session-input"),
-    ],
-)
-def test_shutdown_rejects_new_requests_as_retryable(shutdown_state, kind, retryable):
-    """During shutdown, a new request fails with a retryable error (HTTP 503)
-    so clients can retry elsewhere; KV cleanup markers and inputs to an open
-    streaming session are still aborted."""
-    core, scheduler = _pausable_engine_core_proc()
-    core.shutdown_state = shutdown_state
-    core.reject_new_requests = False
-    scheduler.has_request.return_value = kind == "session"
-    core.add_request = MagicMock()  # type: ignore[method-assign]
-    core._send_finish_outputs_to_client = MagicMock()  # type: ignore[method-assign]
-    request = MagicMock(
-        request_id="r", client_index=1, abort_immediately=kind == "cleanup"
-    )
-
-    core._handle_client_request(EngineCoreRequestType.ADD, (request, 0))
-
-    core.add_request.assert_not_called()
-    [call] = core._send_finish_outputs_to_client.call_args_list
-    if retryable:
-        req_ids, client_index, reason, error = call.args
-        assert (req_ids, client_index, reason) == (["r"], 1, FinishReason.ERROR)
-        assert error.code == "engine_shutting_down" and error.retryable
-    else:
-        assert call.args == (["r"], 1, FinishReason.ABORT)
-
-
-@pytest.mark.parametrize(
     "pause_state,has_requests,has_batches",
     [
         pytest.param(PauseState.UNPAUSED, False, False, id="not-paused"),

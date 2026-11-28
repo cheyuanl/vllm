@@ -310,9 +310,12 @@ async def test_wait_timeout_completes_requests():
             f"503: {state.got_503}, 500: {state.got_500}, "
             f"conn_errors: {state.connection_errors}, errors: {state.errors}"
         )
-        # server must stop accepting new requests (503, 500, or connection close)
-        assert state.got_503 or state.got_500 or state.connection_errors > 0, (
-            f"Server should stop accepting requests. "
+        # New requests during the drain must be retryable on another instance.
+        # A 500 can still come after the drain ends, once the engine is gone.
+        assert state.got_503, (
+            f"New requests during the drain should get 503. "
+            f"503: {state.got_503}, 500: {state.got_500}, "
+            f"conn_errors: {state.connection_errors}, "
             f"completed: {state.requests_after_sigterm}, errors: {state.errors}"
         )
 
