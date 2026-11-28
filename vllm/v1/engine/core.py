@@ -2075,7 +2075,24 @@ class EngineCoreProc(EngineCore):
             "[shutdown] EngineCore: rejecting new request request_id=%s",
             request.request_id,
         )
-        self._send_abort_outputs_to_client([request.request_id], request.client_index)
+        # KV cleanup markers and inputs to open streaming sessions are not new
+        # work, so they are still aborted.
+        if request.abort_immediately or self.scheduler.has_request(request.request_id):
+            self._send_abort_outputs_to_client(
+                [request.request_id], request.client_index
+            )
+            return True
+        # A new request never started, so it is safe to retry on another
+        # instance: fail it with a retryable error, which the API server
+        # returns as HTTP 503.
+        error = RequestError(
+            code="engine_shutting_down",
+            message="Server is shutting down. Please retry.",
+            retryable=True,
+        )
+        self._send_finish_outputs_to_client(
+            [request.request_id], request.client_index, FinishReason.ERROR, error
+        )
         return True
 
     def _reject_add_while_paused(self, request: Request) -> bool:
