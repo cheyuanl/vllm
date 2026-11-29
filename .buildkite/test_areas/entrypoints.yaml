@@ -32,6 +32,9 @@ steps:
   source_file_dependencies:
   - vllm/entrypoints
   - vllm/utils/flashinfer.py
+  # Shutdown behaviour tested in entrypoints/launchers.
+  - vllm/v1/engine/async_llm.py
+  - vllm/v1/engine/core.py
   - tests/entrypoints/unit_tests
   - tests/entrypoints/launchers
   - tests/entrypoints/common

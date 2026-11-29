@@ -3,6 +3,7 @@
 """Integration tests for shutdown behavior, timeout, and signal handling."""
 
 import asyncio
+import os
 import signal
 import subprocess
 import sys
@@ -310,14 +311,23 @@ async def test_wait_timeout_completes_requests():
             f"503: {state.got_503}, 500: {state.got_500}, "
             f"conn_errors: {state.connection_errors}, errors: {state.errors}"
         )
-        # New requests during the drain must be retryable on another instance.
-        # A 500 can still come after the drain ends, once the engine is gone.
-        assert state.got_503, (
-            f"New requests during the drain should get 503. "
+        counts = (
             f"503: {state.got_503}, 500: {state.got_500}, "
             f"conn_errors: {state.connection_errors}, "
             f"completed: {state.requests_after_sigterm}, errors: {state.errors}"
         )
+        if os.getenv("VLLM_USE_RUST_FRONTEND") == "1":
+            # The Rust frontend stops accepting before the engine drains (see
+            # run_multi_api_server), so new requests never reach the engine.
+            assert state.got_503 or state.got_500 or state.connection_errors > 0, (
+                f"Server should stop accepting requests. {counts}"
+            )
+        else:
+            # New requests during the drain must be retryable on another
+            # instance. A 500 can still come once the engine is gone.
+            assert state.got_503, (
+                f"New requests during the drain should get 503. {counts}"
+            )
 
         _wait_for_server_exit(proc, shutdown_timeout)
         await _assert_children_cleaned_up(child_pids)

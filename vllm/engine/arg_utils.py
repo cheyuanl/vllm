@@ -1971,8 +1971,9 @@ class EngineArgs:
             type=int,
             default=0,
             help=(
-                "Shutdown timeout in seconds. 0 = abort, >0 = wait. New requests "
-                "during shutdown get HTTP 503."
+                "Shutdown timeout in seconds. 0 = abort, >0 = wait. With one "
+                "Python API server, new requests that arrive while in-flight "
+                "requests drain get HTTP 503."
             ),
         )
 

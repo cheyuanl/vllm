@@ -322,11 +322,12 @@ class AsyncLLM(EngineClient):
 
         # Requests that arrive while the engine drains must still be rendered,
         # so that the engine can reject them as retryable.
-        if engine_core := getattr(self, "engine_core", None):
-            engine_core.shutdown(timeout=timeout)
-
-        if renderer := getattr(self, "renderer", None):
-            renderer.shutdown()
+        try:
+            if engine_core := getattr(self, "engine_core", None):
+                engine_core.shutdown(timeout=timeout)
+        finally:
+            if renderer := getattr(self, "renderer", None):
+                renderer.shutdown()
 
         handler = getattr(self, "output_handler", None)
         if handler is not None:
