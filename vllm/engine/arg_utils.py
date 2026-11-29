@@ -1970,7 +1970,11 @@ class EngineArgs:
             "--shutdown-timeout",
             type=int,
             default=0,
-            help="Shutdown timeout in seconds. 0 = abort, >0 = wait.",
+            help=(
+                "Shutdown timeout in seconds. 0 = abort, >0 = wait. With one "
+                "Python API server, new requests that arrive while in-flight "
+                "requests drain get HTTP 503."
+            ),
         )
 
         parser.add_argument(
